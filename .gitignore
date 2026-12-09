@@ -1,0 +1,7 @@
+# build output
+*.o
+cachelab
+# editor / OS junk
+.DS_Store
+.vscode/
+__pycache__/
