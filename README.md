@@ -124,6 +124,16 @@ Decisions and why:
   stampede check fails with `coalesced_hits` of 0, because a waiter never gets to
   run while the lock is held.
 
+### A real bug I hit: fetcher and waiters waiting on each other
+
+Early on, threads hung on condition variables. The fetching thread was waiting for its
+coalesced waiters to finish, while the waiters were waiting for the fetching thread, and
+neither side was signaled. There are two handoffs and each needs a wakeup: the fetcher
+sets `done = 1` and broadcasts (waiters wait on `!done`), and each waiter decrements
+`waiters` and broadcasts (the fetcher waits on `waiters > 0`). The fix was to broadcast
+after every state change another thread's predicate depends on, and to re-check
+predicates in loops. Shutdown also broadcasts so no wait is unbreakable.
+
 ### Known flake in the provided `parallel_hits` check
 
 `tests/check_p3.py` fails intermittently at the parallel-hits step on a
